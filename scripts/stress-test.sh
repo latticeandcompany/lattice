@@ -506,7 +506,7 @@ sed "s#__ORDER__#$ORDER#g" > "$PROD/lattice.json" <<'JSON'
     "envtask": { "env": ["STRESS_VAR"] },
     "nocache": { "cache": false },
     "args":    { "dependsOn": ["^args"], "cache": false },
-    "dev":     { "dependsOn": ["^build"] }
+    "dev":     { "dependsOn": ["build"] }
   },
   "settings": { "maxCacheSize": "1GB", "loquacious": false, "versionCheck": true }
 }
@@ -592,6 +592,29 @@ t_hasnt "filter leaves an unrelated workspace out"  "docs:build"
 lat "$PROD" run build --dry-run --filter worker ; t_ok "filtered --dry-run exits 0"
 t_has   "dry run tags a pulled-in dependency" "core:build (dependency)"
 t_hasnt "dry run leaves the match untagged"   "worker:build (dependency)"
+
+# A task waiting on `^build` builds what its own workspace depends on. docs has a
+# build too, and nothing here needs it.
+CARET="$ENVROOT/caret"
+mkdir -p "$CARET/lib" "$CARET/app" "$CARET/docs"
+cat > "$CARET/lattice.json" <<JSON
+{
+  "latticeVersion": "$VERSION",
+  "workspaces": ["lib", "app", "docs"],
+  "tasks": { "ui": { "dependsOn": ["^build"] } },
+  "overrides": {
+    "*": { "driver": "none", "tasks": { "build": "true" } },
+    "app": { "driver": "none", "dependsOn": ["lib"], "tasks": { "build": "true", "ui": "true" } }
+  }
+}
+JSON
+for scope in "" "--filter app"; do
+  # shellcheck disable=SC2086
+  lat "$CARET" run ui --dry-run $scope ; t_ok "run ui --dry-run ${scope:-unfiltered} exits 0"
+  t_has   "^build pulls in the dependency (${scope:-unfiltered})"           "lib:build"
+  t_hasnt "^build leaves an unrelated build out (${scope:-unfiltered})"     "docs:build"
+  t_hasnt "^build leaves the workspace's own build out (${scope:-unfiltered})" "app:build"
+done
 
 # `dev` is only declared by docs. A filtered run asks nothing of the others.
 lat "$PROD" run dev --dry-run --filter docs ; t_ok "a filtered run of a task one workspace has"
@@ -2133,7 +2156,7 @@ cat > "$ENVR/lattice.json" <<'JSON'
 JSON
 OUTPUT="$(cd "$ENVR" && "$BIN" env --shell posix 2>/dev/null)"; RC=$?
 t_ok   "env --shell posix exits 0"
-t_hasE "env prints an export for a POSIX shell" '^export PATH=".*:\$PATH"$'
+t_hasE "env prints an export for a POSIX shell" "^export PATH='.*':\"\\\$PATH\"\$"
 t_has  "the export names the provisioned toolchain" ".lattice/toolchains/faketool/"
 EVALED="$(cd "$ENVR" && sh -c 'eval "$1"; faketool' _ "$OUTPUT" 2>&1)"
 if [ "$EVALED" = "faketool 1.4.2" ]; then pass "evaluating env puts the pinned tool on the shell's PATH"

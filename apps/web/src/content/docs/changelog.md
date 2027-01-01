@@ -16,6 +16,14 @@ miss and the first run after an upgrade re-runs everything. Run
 `lattice version` to see which version is installed. See
 [Upgrading](/lattice/docs/upgrading) and [Caching](/lattice/docs/caching).
 
+## A task that waits on `^build` no longer builds the whole repo — 2027-01-01
+
+- `lattice run ui`, where `ui` depends on `^build`, builds only what the
+  workspaces with a `ui` task depend on. It used to run `build` in every
+  workspace that had one, and still did under `--filter`
+- `--filter` on a workspace without the task you asked for runs nothing there.
+  It used to run that workspace's copy of the task's prerequisites
+
 ## Lattice 2.0 — 2026-11-18
 
 - `lattice.json` changed shape: workspaces, the dependencies between them and
