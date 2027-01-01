@@ -323,7 +323,7 @@ Nothing runs when any of these fires.
 ```json
 {
   "$schema": ".lattice/schema.json",
-  "latticeVersion": "2.0.0",
+  "latticeVersion": "2.0.1",
   "workspaces": ["services/*", "tools/codegen"],
   "exclude": ["services/legacy"],
   "engines": { "node": ">=22", "rust": ">=1.85" },

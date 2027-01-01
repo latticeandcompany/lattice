@@ -153,7 +153,7 @@ impl Savings {
 	/// when no task was ever scheduled — a rate of zero would claim every task
 	/// missed.
 	pub fn hit_rate(&self) -> Option<f64> {
-		(self.tasks > 0).then(|| self.hits as f64 * 100.0 / self.tasks as f64)
+		(self.tasks > 0).then_some(self.hits as f64 * 100.0 / self.tasks as f64)
 	}
 }
 

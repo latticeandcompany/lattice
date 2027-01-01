@@ -164,10 +164,10 @@ One invocation, end to end:
    `^task` and bare-`task` edges from each workspace's resolved tasks, rejects
    cycles and a persistent task with a dependent, and topologically sorts the
    result into an `ExecutionGraph`. Arguments after `--` are appended to the
-   requested tasks' commands here. Under `--filter`, or a scope from the cwd, the
-   selected workspaces are the roots: the graph narrows to them
-   plus their transitive prerequisites, flagged on the node so `--dry-run` can
-   tag them.
+   requested tasks' commands here. The requested tasks are the roots, in every
+   workspace or only in the ones `--filter` or the cwd selected: the graph
+   narrows to them plus their transitive prerequisites. A prerequisite outside
+   the selection is flagged on the node so `--dry-run` can tag it.
 8. **Schedule.** `dagger::build_schedule` flattens that graph into the
    petgraph-independent `Schedule` above.
 9. **Scheduler execution.** `lattice_runner::execute_tasks` resolves each

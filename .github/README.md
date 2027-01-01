@@ -157,7 +157,7 @@ manifest can:
 
 ```json
 {
-  "latticeVersion": "2.0.0",
+  "latticeVersion": "2.0.1",
   "workspaces": ["services/*", "tools/codegen"],
   "engines": { "node": ">=22", "go": ">=1.23" },
   "tasks": {

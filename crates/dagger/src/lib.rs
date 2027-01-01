@@ -132,8 +132,8 @@ pub fn build_execution_graph(
 	build_execution_graph_selected(workspaces, root_tasks, None)
 }
 
-/// Build the graph for `root_tasks` narrowed to `selected_workspaces` plus
-/// everything those workspaces depend on, transitively.
+/// Build the graph for `root_tasks` in `selected_workspaces`, plus everything
+/// those tasks depend on, transitively.
 ///
 /// The roots are merged into a single DAG, so a dependency shared by several
 /// roots runs once and independent roots parallelize where the graph allows.
@@ -142,8 +142,9 @@ pub fn build_execution_graph(
 /// not be depended on (it never completes), and cycles are rejected.
 ///
 /// `selected_workspaces` holds the names a filter or the working directory
-/// picked. They are the roots of the run: every node they reach backwards
-/// comes along, marked [`TaskNode::pulled_in`]. `None` selects every workspace.
+/// picked. The requested tasks in them are the roots of the run: every node they
+/// reach backwards comes along, marked [`TaskNode::pulled_in`] when its workspace
+/// was not picked. `None` selects every workspace.
 pub fn build_execution_graph_selected(
 	workspaces: &[Workspace],
 	root_tasks: &[&str],
@@ -203,9 +204,9 @@ pub fn build_execution_graph_selected(
 		}
 	}
 
-	if selected_workspaces.is_some() {
-		graph = dependency_closure(&graph);
-	}
+	let graph = dependency_closure(&graph, |node| {
+		!node.pulled_in && root_tasks.contains(&node.task_name.as_str())
+	});
 
 	for idx in graph.node_indices() {
 		if graph[idx].is_persistent
@@ -235,14 +236,17 @@ pub fn build_execution_graph_selected(
 	Ok(ExecutionGraph { graph, topo_order })
 }
 
-/// The selected nodes plus everything they depend on, transitively, as a new
-/// graph. Nodes outside that closure are dropped; a node is reached only through
-/// incoming edges, so a dependent of a selected node does not come along.
-fn dependency_closure(graph: &DiGraph<TaskNode, ()>) -> DiGraph<TaskNode, ()> {
+/// The nodes `is_root` picks plus everything they depend on, transitively, as a
+/// new graph. Nodes outside that closure are dropped; a node is reached only
+/// through incoming edges, so a dependent of a root does not come along.
+fn dependency_closure(
+	graph: &DiGraph<TaskNode, ()>,
+	is_root: impl Fn(&TaskNode) -> bool,
+) -> DiGraph<TaskNode, ()> {
 	let mut keep: HashSet<NodeIndex> = HashSet::new();
 	let mut stack: Vec<NodeIndex> = graph
 		.node_indices()
-		.filter(|&idx| !graph[idx].pulled_in)
+		.filter(|&idx| is_root(&graph[idx]))
 		.collect();
 	while let Some(idx) = stack.pop() {
 		if !keep.insert(idx) {
@@ -559,6 +563,13 @@ mod tests {
 		assert_eq!(sched.dependents[lib], vec![app]);
 	}
 
+	fn node_ids(graph: &ExecutionGraph) -> Vec<String> {
+		dry_run_order(graph)
+			.iter()
+			.map(|n| node_id(&n.workspace_name, &n.task_name))
+			.collect()
+	}
+
 	fn selection(names: &[&str]) -> HashSet<String> {
 		names.iter().map(|n| (*n).to_string()).collect()
 	}
@@ -662,6 +673,47 @@ mod tests {
 			vec!["base:build", "mid:build", "top:build", "top:test"],
 			"only the selected workspace's test runs, on top of every build it needs"
 		);
+	}
+
+	#[test]
+	fn a_caret_dependency_leaves_unrelated_workspaces_out() {
+		let workspaces = vec![
+			ws("lib", &[], &[("build", "tsc")]),
+			ws(
+				"app",
+				&["lib"],
+				&[("build", "vite build"), ("ui", "cypress")],
+			),
+			ws("docs", &[], &[("build", "astro build")]),
+		];
+		let cfg = config(&[("build", task(&["^build"])), ("ui", task(&["^build"]))]);
+
+		for selected in [None, Some(selection(&["app"]))] {
+			let g = graph_selected(&workspaces, &["ui"], &cfg, selected.as_ref()).unwrap();
+			assert_eq!(node_ids(&g), ["lib:build", "app:ui"], "{selected:?}");
+		}
+
+		let g = graph(&workspaces, "build", &cfg).unwrap();
+		assert_eq!(
+			g.graph.node_count(),
+			3,
+			"asking for build still builds all of them"
+		);
+	}
+
+	#[test]
+	fn a_selected_workspace_without_the_task_runs_nothing() {
+		let workspaces = vec![
+			ws("lib", &[], &[("build", "tsc")]),
+			ws(
+				"app",
+				&["lib"],
+				&[("build", "vite build"), ("ui", "cypress")],
+			),
+		];
+		let cfg = config(&[("ui", task(&["^build"]))]);
+		let g = graph_selected(&workspaces, &["ui"], &cfg, Some(&selection(&["lib"]))).unwrap();
+		assert!(node_ids(&g).is_empty());
 	}
 
 	#[test]

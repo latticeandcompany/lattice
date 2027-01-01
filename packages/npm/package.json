@@ -1,6 +1,6 @@
 {
 	"name": "@latticeandcompany/lattice",
-	"version": "2.0.0",
+	"version": "2.0.1",
 	"description": "A high-performance, local toolchain for managing monorepos.",
 	"license": "ISC",
 	"author": "Ryan Mullin",

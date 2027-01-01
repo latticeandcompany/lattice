@@ -266,6 +266,49 @@ fn filter_excludes_workspaces_that_depend_on_the_match() {
 }
 
 #[test]
+fn a_caret_dependency_builds_only_what_the_task_needs() {
+	let fx = Fixture::new();
+	for dir in ["lib", "app", "docs"] {
+		fx.mkdir(dir);
+	}
+	fx.config_from(
+		r#"{
+		    "latticeVersion": "0.1.0",
+		    "workspaces": ["lib", "app", "docs"],
+		    "tasks": { "build": { "cache": false }, "ui": { "dependsOn": ["^build"], "cache": false } },
+		    "overrides": {
+		        "*": { "driver": "none", "tasks": { "build": @build@ } },
+		        "app": { "driver": "none", "dependsOn": ["lib"], "tasks": { "build": @build@, "ui": @ui@ } }
+		    }
+		}"#,
+		&[
+			("build", sh::write("built.txt", "hi")),
+			("ui", sh::write("ui.txt", "hi")),
+		],
+	);
+
+	for args in [
+		&["run", "ui", "-l"][..],
+		&["run", "ui", "-l", "-f", "app"][..],
+	] {
+		fx.lattice().args(args).assert().success();
+		assert!(fx.exists("app/ui.txt"), "{args:?} ran the task asked for");
+		assert!(
+			fx.exists("lib/built.txt"),
+			"{args:?} built what app depends on"
+		);
+		assert!(
+			!fx.exists("app/built.txt"),
+			"{args:?} left app's own build alone"
+		);
+		assert!(
+			!fx.exists("docs/built.txt"),
+			"{args:?} left an unrelated workspace alone"
+		);
+	}
+}
+
+#[test]
 fn filtered_dry_run_marks_pulled_in_dependencies() {
 	let fx = Fixture::new();
 	chain_repo(&fx);
