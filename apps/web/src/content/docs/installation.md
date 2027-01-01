@@ -94,7 +94,7 @@ Which version it installs is resolved exactly as above, with
 `$env:LATTICE_VERSION` standing in for `$LATTICE_VERSION`:
 
 ```powershell
-$env:LATTICE_VERSION = '2.0.0'
+$env:LATTICE_VERSION = '2.0.1'
 irm https://latticeandcompany.github.io/lattice/install.ps1 | iex
 ```
 
@@ -202,8 +202,8 @@ When the two disagree, Lattice runs the installed version and prints the
 mismatch on stderr:
 
 ```text
-lattice: lattice.json pins latticeVersion 1.1.1, but the installed package is 2.0.0.
-Running 2.0.0. Reconcile them by updating one to match the other, or set
+lattice: lattice.json pins latticeVersion 1.1.1, but the installed package is 2.0.1.
+Running 2.0.1. Reconcile them by updating one to match the other, or set
 "settings": { "versionCheck": false } in lattice.json to silence this.
 ```
 
@@ -275,7 +275,7 @@ lattice --version
 ```
 
 ```text
-lattice 2.0.0
+lattice 2.0.1
 ```
 
 `lattice version` prints the same version under the mark. For a
@@ -286,7 +286,7 @@ lattice version --json
 ```
 
 ```json
-{"version":"2.0.0","target":"aarch64-apple-darwin","arch":"aarch64"}
+{"version":"2.0.1","target":"aarch64-apple-darwin","arch":"aarch64"}
 ```
 
 Running `lattice` with no arguments prints the mark and points you at `--help`.

@@ -16,6 +16,14 @@ bullet. Where a reader needs it, say what the previous behavior was. Do not use
 `Added`/`Changed`/`Fixed` buckets, bold lead-ins, or marketing.
 -->
 
+### Lattice 2.0.1 — 2027-01-01
+
+- A task that waits on `^build` builds only what it depends on. The entry below
+  has it
+- Nothing in the `lattice.json` schema or the CLI surface changed, so a 2.0
+  config loads unaltered. The running version is hashed into every task's cache
+  key, so the first run after upgrading re-runs everything
+
 ### A task that waits on `^build` no longer builds the whole repo — 2027-01-01
 
 - `lattice run ui`, where `ui` depends on `^build`, builds only what the

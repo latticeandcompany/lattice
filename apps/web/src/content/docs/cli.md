@@ -402,7 +402,7 @@ lattice version [--json]
 Prints the splash, or one line of JSON:
 
 ```json
-{"version":"2.0.0","target":"aarch64-apple-darwin","arch":"aarch64"}
+{"version":"2.0.1","target":"aarch64-apple-darwin","arch":"aarch64"}
 ```
 
 ## Global flags
